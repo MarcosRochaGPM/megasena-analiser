@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Experimentos locais com o histórico da Mega-Sena.">
+    <title>Mega-Sena · Analisador de sorteios</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div><strong>Mega-Sena</strong><span>Analisador de sorteios</span></div>
+        </div>
+        <nav class="site-nav" aria-label="Páginas do analisador">
+          <a href="/" aria-current="page">Experimentos</a>
+          <a href="/laercio">Estudo Laércio</a>
+          <a href="/aleatoriedade">Aleatoriedade</a>
+          <a href="/registro">Registro prévio</a>
+        </nav>
+        <span class="local"><span aria-hidden="true"></span> SQLite local</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="intro">
+        <h1>Experimentos</h1>
+        <p>Simule sorteios e compare as estratégias com o histórico da Mega-Sena.</p>
+        <p id="page-status" class="status" role="alert" hidden></p>
+        <div id="connection-status" class="status error connection-status" hidden>
+          <p role="alert"><strong>Sem conexão com o servidor local.</strong> Rode <code>npm run web</code> na pasta do projeto e mantenha o terminal aberto.</p>
+          <button type="button" class="button compact" id="reconnect">Reconectar</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="controls" aria-label="Histórico e novo experimento">
+          <section class="panel source-panel" aria-labelledby="history-title">
+            <div class="source-heading">
+              <h2 id="history-title">Histórico</h2>
+              <span class="source-tag" id="source-tag" hidden></span>
+            </div>
+            <label for="source">Fonte dos concursos</label>
+            <select id="source" disabled>
+              <option value="caixa">CAIXA · Resultados oficiais</option>
+              <option value="exemplo">Exemplo fictício</option>
+            </select>
+            <div class="history-total"><strong id="history-count">—</strong><span>concursos</span></div>
+            <p class="metadata history-range" id="history-range">Consultando o SQLite…</p>
+            <button class="button secondary full" type="button" id="import-button" disabled>Atualizar da CAIXA</button>
+            <p id="import-status" class="status" role="status" hidden></p>
+          </section>
+
+          <section class="panel form-panel" aria-labelledby="run-title">
+            <h2 id="run-title">Novo experimento</h2>
+            <form id="experiment-form">
+              <div>
+                <label for="seed">Seed</label>
+                <input id="seed" value="estudo-1" maxlength="256" required autocomplete="off">
+              </div>
+              <div class="period-fields">
+                <div>
+                  <label for="from">Concurso inicial</label>
+                  <input type="number" id="from" value="1" min="1" step="1">
+                </div>
+                <div>
+                  <label for="through">Concurso final</label>
+                  <input type="number" id="through" min="2" step="1">
+                </div>
+              </div>
+              <div>
+                <label for="fit-through">Último concurso do ajuste</label>
+                <input type="number" id="fit-through" min="1" step="1" placeholder="Automático (80%)" aria-describedby="period-preview">
+              </div>
+              <div class="period-preview" id="period-preview">Importe concursos para definir o período.</div>
+              <button class="button primary full" id="run-button" disabled>Rodar experimento</button>
+              <p class="status" id="run-status" role="status" hidden></p>
+            </form>
+          </section>
+        </aside>
+
+        <div class="analysis">
+          <section class="panel comparison" aria-labelledby="comparison-title">
+            <header class="comparison-head">
+              <div>
+                <h2 id="comparison-title">Comparação de estratégias</h2>
+                <p class="metadata">Média de acertos por concurso</p>
+              </div>
+              <div class="saved-picker">
+                <label for="saved-experiment">Experimento salvo</label>
+                <select id="saved-experiment" disabled><option value="">Nenhum experimento</option></select>
+              </div>
+            </header>
+            <div id="comparison-empty" class="empty" role="status">Carregando experimentos…</div>
+            <div id="comparison-content" hidden>
+              <div class="legend" id="legend"></div>
+              <div class="score-chart" id="score-chart"></div>
+              <div class="chart-axis" id="chart-axis" aria-hidden="true"></div>
+              <p class="chart-foot">A diferença usa o uniforme do trecho de teste como referência.</p>
+            </div>
+          </section>
+
+          <section class="panel details" aria-labelledby="details-title" id="details" hidden>
+            <header class="details-head">
+              <div>
+                <h2 id="details-title">Concurso a concurso</h2>
+                <p class="metadata">As dezenas em verde coincidem com o resultado observado.</p>
+              </div>
+              <div class="phase-controls" role="group" aria-label="Fase da avaliação">
+                <button type="button" data-phase="ajuste" aria-pressed="false">Ajuste</button>
+                <button type="button" data-phase="teste" aria-pressed="true">Teste</button>
+              </div>
+            </header>
+            <div class="detail-filters">
+              <label for="contest-search">Buscar concurso</label>
+              <input type="number" id="contest-search" min="1" step="1" placeholder="Nº do concurso">
+              <span id="phase-range" class="metadata"></span>
+            </div>
+            <div class="table-wrap" id="table-wrap" tabindex="0" role="region" aria-label="Tabela de simulações">
+              <table>
+                <thead><tr><th scope="col" aria-sort="descending">Concurso <span aria-hidden="true">↓</span></th><th scope="col" id="observed-heading">CAIXA</th><th scope="col">Estratégia</th><th scope="col">Dezenas simuladas</th><th scope="col">Acertos</th></tr></thead>
+                <tbody id="detail-rows"></tbody>
+              </table>
+            </div>
+            <p id="detail-empty" class="empty details-empty" hidden>Nenhum concurso nesta fase com esse número.</p>
+            <footer class="pager" id="pager">
+              <span class="metadata" id="page-label" aria-live="polite"></span>
+              <nav class="pager-controls" aria-label="Paginação dos concursos">
+                <button type="button" id="prev-page" class="button compact">Anterior</button>
+                <div class="page-numbers" id="page-numbers"></div>
+                <button type="button" id="next-page" class="button compact">Próxima</button>
+              </nav>
+            </footer>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

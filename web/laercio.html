@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Compare as fórmulas do Estudo Laércio no histórico da Mega-Sena.">
+    <title>Estudo Laércio · Mega-Sena</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/laercio.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div><strong>Mega-Sena</strong><span>Analisador de sorteios</span></div>
+        </div>
+        <nav class="site-nav" aria-label="Páginas do analisador">
+          <a href="/">Experimentos</a>
+          <a href="/laercio" aria-current="page">Estudo Laércio</a>
+          <a href="/aleatoriedade">Aleatoriedade</a>
+          <a href="/registro">Registro prévio</a>
+        </nav>
+        <span class="local"><span aria-hidden="true"></span> SQLite local</span>
+      </div>
+    </header>
+
+    <main class="wrap study">
+      <div class="intro">
+        <h1>Estudo Laércio</h1>
+        <p>Compare fórmulas de frequência, demografia e táticas de apostadores com os sorteios oficiais.</p>
+        <p id="page-status" class="status" role="alert" hidden></p>
+        <div id="connection-status" class="status error connection-status" hidden>
+          <p role="alert"><strong>Sem conexão com o servidor local.</strong> Rode <code>npm run web</code> na pasta do projeto e mantenha o terminal aberto.</p>
+          <button type="button" class="button compact" id="reconnect">Reconectar</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="controls" aria-label="Cache e execução do estudo">
+          <section class="panel" aria-labelledby="cache-title">
+            <div class="source-heading">
+              <h2 id="cache-title">Cache do IBGE</h2>
+              <span class="source-tag" id="cache-count" hidden></span>
+            </div>
+            <ul class="cache-list" id="cache-list" aria-label="Séries disponíveis no cache"></ul>
+            <p class="metadata cache-path"><code>ibge.sqlite</code> · consulta local</p>
+          </section>
+
+          <section class="panel form-panel" aria-labelledby="run-title">
+            <h2 id="run-title">Novo estudo</h2>
+            <form id="study-form" class="study-form">
+              <div>
+                <label for="seed">Seed base</label>
+                <input id="seed" maxlength="256" required autocomplete="off" aria-describedby="seed-hint">
+                <p class="metadata seed-hint" id="seed-hint">Identifica a primeira amostra e dá origem às demais seeds.</p>
+              </div>
+              <div>
+                <label for="seed-count">Número de seeds</label>
+                <input id="seed-count" type="number" min="1" step="1" value="1" required>
+              </div>
+              <div>
+                <label for="study-mode">Tipo de estudo</label>
+                <select id="study-mode" aria-describedby="mode-hint">
+                  <option value="full">Ajuste e teste</option>
+                  <option value="parity">Paridade sem reajuste</option>
+                </select>
+                <p class="metadata seed-hint" id="mode-hint"></p>
+              </div>
+              <div class="period-fields">
+                <div>
+                  <label for="contest-from">Concurso inicial</label>
+                  <input id="contest-from" type="number" min="1" step="1" required>
+                </div>
+                <div>
+                  <label for="contest-through">Concurso final</label>
+                  <input id="contest-through" type="number" min="1" step="1" required>
+                </div>
+              </div>
+              <div id="fit-field">
+                <label for="fit-through">Ajuste até o concurso</label>
+                <input id="fit-through" type="number" min="1" step="1">
+              </div>
+              <div class="period-preview" id="period-preview" aria-live="polite">Consultando o recorte do estudo…</div>
+              <p class="metadata" id="period-provenance" hidden>O concurso 2897 motivou a escolha das dezenas fixas. Exclua esse concurso para avaliar as regras em outro recorte.</p>
+              <button class="button primary full" id="run-button" disabled>Rodar fórmulas</button>
+              <p id="run-status" class="status" role="status" hidden></p>
+            </form>
+          </section>
+        </aside>
+
+        <div class="analysis">
+          <section class="panel comparison" aria-labelledby="comparison-title">
+            <header class="comparison-head">
+              <div>
+                <h2 id="comparison-title">Comparação de fórmulas</h2>
+                <p class="metadata" id="comparison-note" hidden></p>
+                <p class="metadata" id="comparison-provenance" hidden>Este período inclui o concurso 2897, que motivou a escolha das dezenas fixas.</p>
+              </div>
+              <div class="saved-picker">
+                <label for="saved-study">Estudo salvo</label>
+                <select id="saved-study" disabled><option value="">Nenhum estudo</option></select>
+              </div>
+            </header>
+            <div id="comparison-empty" class="empty" role="status">Carregando estudos…</div>
+            <div id="comparison-content" hidden>
+              <div class="study-toolbar">
+                <div class="phase-controls" role="group" aria-label="Métrica da comparação">
+                  <button type="button" data-metric="expected" aria-pressed="true">Média esperada</button>
+                  <button type="button" data-metric="sampled" aria-pressed="false">Amostras por seed</button>
+                  <button type="button" data-metric="brier" aria-pressed="false">Brier</button>
+                </div>
+                <p class="metadata" id="study-range"></p>
+              </div>
+              <div class="study-metric">
+                <div class="metric-label">
+                  <span id="metric-label">Acertos esperados por concurso</span>
+                  <details class="metric-info">
+                    <summary id="metric-help" aria-label="Como interpretar os acertos esperados"><span aria-hidden="true">i</span></summary>
+                    <p id="expected-help">O máximo é <strong>6 acertos (100%)</strong>. O uniforme tem média de <strong>0,6 (10%)</strong>. Se a média cair para 0,3, a taxa cai para 5%. Uma média de 0 equivale a 0%.</p>
+                    <p id="brier-help" hidden>O Brier soma, nas 60 dezenas, o quadrado da diferença entre a probabilidade de inclusão da fórmula e o resultado (1 se a dezena saiu, 0 se não saiu). <strong>Menor é melhor.</strong> O uniforme marca <strong>5,4</strong> em todo concurso. Diferente da média esperada, o Brier pune quem concentra a chance em poucas dezenas, então só melhora com um sinal real.</p>
+                    <p id="sampled-help" hidden>Cada amostra é uma combinação gerada para um concurso com uma seed. <strong>Zeros</strong> é a porcentagem dessas amostras que tiveram zero coincidências. O Δ compara com o uniforme na mesma fase. As seeds repetem os mesmos concursos, então o <strong>IC 95%</strong> do Δ trata cada concurso como uma observação, com a média das seeds daquele concurso. Mais seeds estreitam pouco o intervalo, pois o número de concursos continua o mesmo.</p>
+                  </details>
+                </div>
+              </div>
+              <div class="table-wrap study-summary" tabindex="0" role="region" aria-label="Resultados por fórmula">
+                <table>
+                  <thead>
+                    <tr id="expected-columns"><th scope="col">Fórmula</th><th scope="col" data-adjustment>Ajuste</th><th scope="col">Teste</th><th scope="col" title="Diferença para o uniforme no teste">Δ vs. uniforme</th></tr>
+                    <tr id="brier-columns" hidden><th scope="col">Fórmula</th><th scope="col" data-adjustment>Ajuste</th><th scope="col">Teste</th><th scope="col" title="Redução do Brier em relação ao uniforme no teste">Ganho vs. uniforme</th></tr>
+                    <tr id="sampled-columns" hidden><th scope="col">Fórmula</th><th scope="col" data-adjustment>Ajuste · média</th><th scope="col" data-adjustment>Ajuste · zeros</th><th scope="col">Teste · média</th><th scope="col">Teste · zeros</th></tr>
+                  </thead>
+                  <tbody id="formula-rows"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel comparison" aria-labelledby="selection-title" id="selection" hidden>
+            <h2 id="selection-title">Correção pela escolha</h2>
+            <p class="metadata study-note" id="selection-note"></p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Ganho observado e simulado">
+              <table>
+                <thead><tr><th scope="col">Fase</th><th scope="col">Ganho observado</th><th scope="col">Média simulada</th><th scope="col" title="95% das simulações ficaram até este valor">95% das simulações até</th><th scope="col" title="Fração das simulações com ganho igual ou maior">p</th></tr></thead>
+                <tbody id="selection-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel details" aria-labelledby="details-title" id="details" hidden>
+            <header class="details-head">
+              <div>
+                <h2 id="details-title">Concurso a concurso</h2>
+                <p class="metadata">As dezenas em verde coincidem com o resultado oficial.</p>
+              </div>
+              <div class="phase-controls" id="study-phases" role="group" aria-label="Fase da avaliação">
+                <button type="button" data-phase="ajuste" aria-pressed="false">Ajuste</button>
+                <button type="button" data-phase="teste" aria-pressed="true">Teste</button>
+              </div>
+            </header>
+            <div class="study-detail-filters">
+              <div>
+                <label for="formula">Fórmula para comparar com o uniforme</label>
+                <select id="formula"></select>
+              </div>
+              <div>
+                <label for="contest-search">Buscar concurso</label>
+                <input type="number" id="contest-search" min="1" step="1" placeholder="Nº do concurso">
+              </div>
+            </div>
+            <p class="metadata study-phase-range" id="phase-range"></p>
+            <div class="table-wrap" id="table-wrap" tabindex="0" role="region" aria-label="Simulações por concurso">
+              <table>
+                <thead><tr><th scope="col" aria-sort="descending">Concurso <span aria-hidden="true">↓</span></th><th scope="col">CAIXA</th><th scope="col">Fórmula</th><th scope="col">Dezenas da seed base</th><th scope="col">Acertos da seed base</th><th scope="col">Esperado</th></tr></thead>
+                <tbody id="detail-rows"></tbody>
+              </table>
+            </div>
+            <p id="detail-empty" class="empty details-empty" hidden>Nenhum concurso nesta fase com esse número.</p>
+            <footer class="pager" id="pager">
+              <span class="metadata" id="page-label" aria-live="polite"></span>
+              <nav class="pager-controls" aria-label="Paginação dos concursos">
+                <button type="button" id="prev-page" class="button compact">Anterior</button>
+                <div class="page-numbers" id="page-numbers"></div>
+                <button type="button" id="next-page" class="button compact">Próxima</button>
+              </nav>
+            </footer>
+          </section>
+
+          <section class="panel comparison" aria-labelledby="repetition-title" id="repetition" hidden>
+            <h2 id="repetition-title">Repetição entre concursos</h2>
+            <p class="metadata study-note">A referência é 10% por dezena. As duas últimas são as da ordem de saída publicada pela CAIXA.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Repetições observadas e esperadas">
+              <table>
+                <thead><tr><th scope="col">Grupo</th><th scope="col">Repetiram</th><th scope="col">Esperado</th><th scope="col">Taxa</th><th scope="col" title="Probabilidade de observar tantas repetições ou menos sob sorteio uniforme">p unilateral</th></tr></thead>
+                <tbody id="repetition-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel comparison" aria-labelledby="portfolio-title" id="portfolios" hidden>
+            <h2 id="portfolio-title">Bolão · <span id="ticket-count"></span> jogos por concurso</h2>
+            <p class="metadata study-note">As médias de ajuste e teste contam os acertos do melhor bilhete de cada grupo na seed do estudo.</p>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Cobertura dos bilhetes no bolão">
+              <table>
+                <thead><tr><th scope="col">Cobertura</th><th scope="col">Ajuste</th><th scope="col">Teste</th><th scope="col">Melhor bilhete esperado</th><th scope="col" title="Probabilidade de pelo menos um bilhete ter quatro acertos ou mais">4+ esperado</th></tr></thead>
+                <tbody id="portfolio-rows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Testes de aleatoriedade aplicados aos sorteios da Mega-Sena.">
+    <title>Aleatoriedade · Mega-Sena</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/aleatoriedade.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div><strong>Mega-Sena</strong><span>Analisador de sorteios</span></div>
+        </div>
+        <nav class="site-nav" aria-label="Páginas do analisador">
+          <a href="/">Experimentos</a>
+          <a href="/laercio">Estudo Laércio</a>
+          <a href="/aleatoriedade" aria-current="page">Aleatoriedade</a>
+          <a href="/registro">Registro prévio</a>
+        </nav>
+        <span class="local"><span aria-hidden="true"></span> SQLite local</span>
+      </div>
+    </header>
+
+    <main class="wrap study">
+      <div class="intro">
+        <h1>Aleatoriedade</h1>
+        <p>Verifique se os sorteios oficiais se comportam como um sorteio uniforme de seis dezenas entre 60.</p>
+        <p id="page-status" class="status" role="alert" hidden></p>
+        <div id="connection-status" class="status error connection-status" hidden>
+          <p role="alert"><strong>Sem conexão com o servidor local.</strong> Rode <code>npm run web</code> na pasta do projeto e mantenha o terminal aberto.</p>
+          <button type="button" class="button compact" id="reconnect">Reconectar</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="controls" aria-label="Período dos testes">
+          <section class="panel form-panel" aria-labelledby="run-title">
+            <h2 id="run-title">Período</h2>
+            <form id="randomness-form" class="study-form">
+              <div>
+                <label for="source">Fonte dos concursos</label>
+                <select id="source">
+                  <option value="caixa">CAIXA · Resultados oficiais</option>
+                  <option value="exemplo">Exemplo fictício</option>
+                </select>
+              </div>
+              <div class="period-fields">
+                <div>
+                  <label for="contest-from">Concurso inicial</label>
+                  <input id="contest-from" type="number" min="1" step="1" value="1" required>
+                </div>
+                <div>
+                  <label for="contest-through">Concurso final</label>
+                  <input id="contest-through" type="number" min="2" step="1">
+                </div>
+              </div>
+              <div class="period-fields">
+                <div>
+                  <label for="blocks">Blocos</label>
+                  <input id="blocks" type="number" min="0" max="20" step="1" placeholder="Automático">
+                </div>
+                <div>
+                  <label for="simulations">Simulações</label>
+                  <input id="simulations" type="number" min="1" step="1" value="500" required>
+                </div>
+              </div>
+              <div>
+                <label for="seed">Seed das simulações</label>
+                <input id="seed" value="aleatoriedade-1" maxlength="256" required autocomplete="off" aria-describedby="seed-hint">
+                <p class="metadata seed-hint" id="seed-hint">Usada só no teste de pares, que compara o histórico com sorteios uniformes simulados.</p>
+              </div>
+              <button class="button primary full" id="run-button">Rodar testes</button>
+              <p class="status" id="run-status" role="status" hidden></p>
+            </form>
+          </section>
+        </aside>
+
+        <div class="analysis">
+          <section class="panel comparison" aria-labelledby="tests-title">
+            <header class="comparison-head">
+              <div>
+                <h2 id="tests-title">Testes</h2>
+                <p class="metadata" id="tests-period">Escolha o período e rode os testes.</p>
+              </div>
+            </header>
+            <div id="tests-empty" class="empty" role="status">Nenhum teste rodado.</div>
+            <div id="tests-content" hidden>
+              <div class="table-wrap study-toolbar" tabindex="0" role="region" aria-label="Resultados dos testes">
+                <table>
+                  <thead><tr><th scope="col">Teste</th><th scope="col">Estatística</th><th scope="col">Observado</th><th scope="col">Esperado</th><th scope="col">p</th><th scope="col">p ajustado</th></tr></thead>
+                  <tbody id="tests-rows"></tbody>
+                </table>
+              </div>
+              <p class="chart-foot">O p ajustado usa o método de Holm para os sete testes. Valores abaixo de 0,05 aparecem destacados. Um p baixo indica um desvio pouco provável em sorteios uniformes. Ele não indica, por si só, que o desvio sirva para prever concursos futuros.</p>
+            </div>
+          </section>
+
+          <section class="panel details" aria-labelledby="blocks-title" id="blocks-panel" hidden>
+            <h2 id="blocks-title">Frequência por bloco</h2>
+            <p class="metadata">Repete o teste de frequência em blocos consecutivos do período. Um desvio real e estável tende a aparecer em vários blocos.</p>
+            <div class="table-wrap study-toolbar" tabindex="0" role="region" aria-label="Frequência por bloco">
+              <table>
+                <thead><tr><th scope="col">Concursos</th><th scope="col">Sorteios</th><th scope="col">Qui-quadrado (gl 59)</th><th scope="col">p</th></tr></thead>
+                <tbody id="blocks-rows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel details" aria-labelledby="balls-title" id="balls-panel" hidden>
+            <h2 id="balls-title">Frequência de cada dezena</h2>
+            <p class="metadata" id="balls-note"></p>
+            <ol class="ball-grid" id="ball-grid"></ol>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
