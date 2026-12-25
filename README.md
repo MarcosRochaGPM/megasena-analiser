@@ -1,6 +1,6 @@
 # Mega-Sena Analiser
 
-Laboratório local em TypeScript e SQLite para comparar regras de simulação com o histórico oficial da Mega-Sena. A interface web e a CLI usam os mesmos motores e bancos. O projeto funciona no computador do usuário, sem login, hospedagem ou integração com apostas. Seu objetivo é medir coincidências e avaliar hipóteses em concursos já realizados.
+Laboratório local em TypeScript e SQLite para comparar regras de simulação com o histórico oficial da Mega-Sena. A interface web e a CLI usam os mesmos motores e bancos. O projeto funciona no computador do usuário, sem login, hospedagem ou integração com apostas. Seu objetivo é medir coincidências e avaliar hipóteses em concursos já realizados. Um gerador à parte sorteia jogos ao acaso, sem usar o histórico.
 
 ## Origem do projeto
 
@@ -22,13 +22,15 @@ Na raiz do projeto, use Node.js 24.10 ou superior e inicie o servidor.
 npm run web
 ```
 
-Abra o painel local. A aba **Experimentos** lista as execuções do MVP, a aba **Estudo Laércio** lista as análises demográficas a aba **Aleatoriedade** testa os sorteios oficiais e a aba **Registro prévio** congela previsões antes do sorteio. Os comandos aceitam `--porta`, `--db` e `--ibge-db` para indicar os caminhos ou a porta. [Experimentos](http://127.0.0.1:4173/) · [Estudo Laércio](http://127.0.0.1:4173/laercio) · [Aleatoriedade](http://127.0.0.1:4173/aleatoriedade) · [Registro prévio](http://127.0.0.1:4173/registro)
+Abra o painel local. A aba **Experimentos** lista as execuções do MVP, a aba **Estudo Laércio** lista as análises demográficas, a aba **Aleatoriedade** testa os sorteios oficiais, a aba **Mega da Virada** compara as repetições das viradas com o acaso, a aba **Registro prévio** congela previsões antes do sorteio e a aba **Gerador** sorteia jogos aleatórios. Os comandos aceitam `--porta`, `--db` e `--ibge-db` para indicar os caminhos ou a porta. [Experimentos](http://127.0.0.1:4173/) · [Estudo Laércio](http://127.0.0.1:4173/laercio) · [Aleatoriedade](http://127.0.0.1:4173/aleatoriedade) · [Mega da Virada](http://127.0.0.1:4173/virada) · [Registro prévio](http://127.0.0.1:4173/registro) · [Gerador](http://127.0.0.1:4173/gerador)
 
 - Em **Histórico**, escolha os resultados oficiais ou o exemplo fictício. A atualização da CAIXA roda em segundo plano e mostra o progresso dos lotes gravados.
 - Em **Novo experimento**, informe a seed e, se quiser, os limites do período. O painel mostra o corte cronológico antes de rodar e abre a comparação quando a execução é salva.
 - Em **Concurso a concurso**, cada página mostra até quatro concursos, do mais recente ao mais antigo. Escolha a fase, busque um número ou use a primeira, a última e até duas páginas vizinhas de cada lado da atual. As reticências indicam páginas omitidas. As dezenas em verde coincidem com o resultado observado.
 - Em **Estudo Laércio**, informe a **Seed base**, o **Número de seeds** (de 1 a 256) e os números do **Concurso inicial** e do **Concurso final**. Em **Ajuste e teste**, você pode escolher até qual concurso vai o ajuste. Em **Paridade sem reajuste**, o período inteiro entra no teste das duas regras fixas e do uniforme. **Amostras por seed** mostra a média de acertos e a frequência de zero acertos. Abra uma fórmula para ver as dezenas e os acertos da seed base ao lado do uniforme, concurso a concurso. [Metodologia e resultados das seeds](docs/laercio-seeds.md)
 - Em **Aleatoriedade**, escolha a fonte, o período, o número de blocos e as simulações do teste de pares. Os testes rodam na hora e não ficam gravados. [Testes de aleatoriedade](docs/aleatoriedade.md)
+- Em **Mega da Virada**, veja o ranking das dezenas, a comparação com o acaso e os sorteios de cada ano. A página usa só o histórico oficial.
+- Em **Gerador**, escolha **Mega-Sena** ou **Mega da Virada** e de 1 a 20 jogos. A lista some ao recarregar a página.
 - A lista **Estudo salvo** mostra primeiro os períodos que terminam nos concursos mais recentes. Se dois estudos terminam no mesmo concurso, o último a ser salvo aparece primeiro.
 
 Mantenha o terminal aberto durante o uso. Se a página perder a conexão, execute `npm run web` novamente e clique em **Reconectar**. Use `Ctrl+C` no terminal para parar o servidor.
@@ -103,6 +105,40 @@ No histórico completo de 09/12/2026, só a frequência das dezenas ficou abaixo
 ```sh
 npm run mega -- aleatoriedade
 npm run mega -- aleatoriedade --de 2000 --ate 3096 --blocos 4 --detalhes
+```
+
+## Mega da Virada
+
+A aba **Mega da Virada** e o comando `npm run mega -- virada` contam as dezenas dos sorteios de fim de ano desde 2009, a primeira edição, e comparam as repetições com o acaso. A edição é identificada pela data: 31/12, ou 01/01 do ano seguinte quando o sorteio atrasa. O concurso 2955, da Virada de 2025, foi sorteado em 01/01/2026. Novas edições entram na conta quando o histórico é importado. O motor fica em [`src/virada.ts`](src/virada.ts).
+
+O **esperado no acaso** do ranking vem da distribuição binomial, com chance de 6/60 por dezena em cada virada. As outras medidas são comparadas com 10.000 históricos simulados, com o mesmo número de sorteios uniformes e a seed `virada-1`. A **faixa de 95%** vai do percentil 2,5 ao 97,5 das simulações.
+
+Nas 17 edições de 2009 a 2025, as dezenas 10 e 33 saíram cinco vezes cada, a 05 saiu quatro e oito nunca saíram (07, 08, 26, 28, 39, 44, 54 e 60).
+
+| Medida | Nas viradas | Média no acaso | Faixa de 95% no acaso |
+| --- | ---: | ---: | ---: |
+| Vezes que saiu a dezena mais sorteada | 5 | 5,1 | 4 a 7 |
+| Dezenas que nunca saíram | 8 | 10,0 | 6 a 15 |
+| Viradas com dezena do ano anterior | 8 de 16 | 7,7 | 4 a 12 |
+| Dezenas repetidas do ano anterior | 8 | 9,6 | 4 a 15 |
+| Desigualdade entre as dezenas (qui-quadrado) | 49,2 | 59,1 | 40,2 a 81,4 |
+
+Todas as medidas ficam dentro da faixa comum do acaso. As dezenas mais sorteadas não têm vantagem na próxima virada.
+
+```sh
+npm run mega -- virada
+npm run mega -- virada --detalhes
+```
+
+## Gerador de sorteio
+
+A aba **Gerador** e o comando `npm run mega -- gerar` sorteiam jogos de seis dezenas para a Mega-Sena ou para a Mega da Virada. **O jogo gerado não é garantia de vitória.** Todo jogo de seis dezenas tem a mesma chance de acertar a sena, 1 em 50.063.860, nas duas modalidades. Como as duas sorteiam seis dezenas entre 60 da mesma forma, a modalidade só identifica o jogo na tela.
+
+Os números vêm de `crypto.randomInt`, o gerador criptográfico do Node, alimentado pela entropia do sistema operacional. Diferente das simulações do projeto, ele não tem seed, não consulta o histórico e não grava os jogos. Por isso, reiniciar o servidor não repete a sequência. Os jogos de um mesmo pedido são sempre distintos. Entre pedidos diferentes, uma repetição continua possível, com a chance de qualquer outra combinação. O código fica em [`src/generator.ts`](src/generator.ts).
+
+```sh
+npm run mega -- gerar
+npm run mega -- gerar --virada --jogos 5
 ```
 
 ## Registro prévio
@@ -322,4 +358,4 @@ npm run typecheck
 npm test
 ```
 
-Os testes cobrem importação idempotente e incremental, atomicidade de lotes, sorteios sem duplicatas, reprodução com seed, isolamento do concurso corrente e dos futuros, persistência, probabilidades exatas da amostragem ponderada, cache do IBGE e fluxos HTTP do MVP e do Estudo Laércio. A validação da versão 4 confirmou os agregados contra execuções de seeds individuais, a leitura de estudos antigos e a reprodução integral do estudo #4 salvo pela interface web.
+Os testes cobrem importação idempotente e incremental, atomicidade de lotes, sorteios sem duplicatas, reprodução com seed, isolamento do concurso corrente e dos futuros, persistência, probabilidades exatas da amostragem ponderada, cache do IBGE, contagens das Megas da Virada, gerador de sorteio e fluxos HTTP da interface. A validação da versão 4 confirmou os agregados contra execuções de seeds individuais, a leitura de estudos antigos e a reprodução integral do estudo #4 salvo pela interface web.

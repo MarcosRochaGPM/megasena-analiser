@@ -86,6 +86,18 @@ test('interface web importa as duas fontes, separa experimentos e reabre os resu
   assert.equal((await randomness('fonte=exemplo&blocos=2')).status, 400);
   assert.equal((await randomness('fonte=outra')).status, 400);
 
+  assert.match(await (await fetch(`${origin}/gerador`)).text(), /não é garantia de vitória/);
+  const generated = await post('gerador', { count: 3 });
+  assert.equal(generated.status, 200);
+  assert.equal(generated.headers.get('cache-control'), 'no-store');
+  const { games } = await generated.json();
+  assert.deepEqual(games.map((game: number[]) => new Set(game).size), [6, 6, 6]);
+  for (const count of [0, 21, 1.5, '3', null]) assert.equal((await post('gerador', { count })).status, 400);
+
+  assert.match(await (await fetch(`${origin}/virada`)).text(), /Ranking das dezenas/);
+  // O histórico oficial deste teste ainda não tem Megas da Virada.
+  assert.equal((await fetch(`${origin}/api/virada`)).status, 409);
+
   assert.equal((await fetch(`${origin}/registro`)).status, 200);
   const registrations = async () => (await (await fetch(`${origin}/api/registros`)).json()).report;
   assert.deepEqual((await registrations()).entries, []);
@@ -101,6 +113,12 @@ test('interface web importa as duas fontes, separa experimentos e reabre os resu
   assert.equal(pending.entries.length, 6);
   assert.ok(pending.registeredNext);
   assert.equal((await post('registros', { seed: 'web' })).status, 409);
+
+  store.importContests('caixa', [2009, 2010].map((year, i) => ({ number: 121 + i, date: `${year}-12-31`, numbers: [1, 2, 3, 4, 5, 6 + i] })));
+  const virada = await (await fetch(`${origin}/api/virada`)).json();
+  assert.equal(virada.latest, 122);
+  assert.deepEqual(virada.report.editions.map((edition: { year: number; repeated: number[] }) => [edition.year, edition.repeated.length]), [[2009, 0], [2010, 5]]);
+  assert.deepEqual(virada.report.ranking[0].balls, [1, 2, 3, 4, 5]);
 });
 
 test('interface Laércio usa o cache local e reabre o mesmo estudo que a CLI grava', async t => {

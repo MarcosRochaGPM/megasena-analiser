@@ -19,7 +19,7 @@ export interface Result {
   readonly hits: number;
 }
 
-const balls = Array.from({ length: BALL_COUNT }, (_, index) => index + 1);
+export const balls: readonly number[] = Array.from({ length: BALL_COUNT }, (_, index) => index + 1);
 const uint32Range = 2 ** 32;
 
 // Mulberry32 com estado de 32 bits. A rejeição elimina o viés do módulo.
@@ -78,7 +78,7 @@ export function delphiDraw(date: string): number[] {
   return [...drawn];
 }
 
-function sample(pool: readonly number[], size: number, random: (bound: number) => number): number[] {
+export function sample(pool: readonly number[], size: number, random: (bound: number) => number): number[] {
   const shuffled = [...pool];
   for (let i = 0; i < size; i++) {
     const index = i + random(shuffled.length - i);

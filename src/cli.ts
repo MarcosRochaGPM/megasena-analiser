@@ -3,8 +3,10 @@ import { syncCaixa } from './caixa.ts';
 import { Store } from './database.ts';
 import { EXAMPLE_CONTESTS } from './example.ts';
 import { runExperiment, summarize } from './experiments.ts';
+import { generateGames, NO_GUARANTEE } from './generator.ts';
 import { randomnessReport } from './randomness.ts';
 import { REGISTRATION_SEED, registerNext, registrationReport } from './registration.ts';
+import { viradaReport } from './virada.ts';
 
 const help = `Mega-Sena — histórico e simulação local
 
@@ -14,13 +16,17 @@ const help = `Mega-Sena — histórico e simulação local
   npm run mega -- comparar --id EXPERIMENTO [--detalhes]
   npm run mega -- aleatoriedade [--de CONCURSO] [--ate CONCURSO] [--blocos N]
                          [--simulacoes N] [--seed VALOR] [--exemplo] [--detalhes] [--json]
+  npm run mega -- virada [--simulacoes N] [--seed VALOR] [--detalhes] [--json]
+  npm run mega -- gerar [--virada] [--jogos N]
   npm run mega -- registrar [--seed VALOR]
   npm run mega -- registros [--detalhes] [--json]
 
-Use --db CAMINHO em qualquer comando para escolher o banco (padrão: data/megasena.sqlite).
+Use --db CAMINHO em qualquer comando, exceto gerar, para escolher o banco (padrão: data/megasena.sqlite).
 Use --exemplo em importar e rodar para trabalhar com os dados fictícios integrados.
 Use --detalhes para exibir as dezenas e o total de coincidências de cada concurso.
 Em aleatoriedade, --detalhes lista a frequência de cada dezena e --json imprime o relatório completo.
+virada conta as dezenas das Megas da Virada oficiais e compara as repetições com o acaso; --detalhes lista cada edição.
+gerar sorteia jogos com o gerador criptográfico do sistema, sem seed, histórico ou banco.
 registrar congela as regras para o próximo concurso oficial; registros pontua os concursos já importados.`;
 
 const textOption = { type: 'string' } as const;
@@ -91,6 +97,26 @@ function showRandomness(report: ReturnType<typeof randomnessReport>, source: 'ca
   if (details) {
     console.table([...frequencies].sort((a, b) => b.count - a.count).map(row => ({
       Dezena: String(row.ball).padStart(2, '0'), Sorteada: row.count, Esperado: decimal(row.expected, 1), z: decimal(row.z, 2),
+    })));
+  }
+}
+
+const twoDigits = (numbers: readonly number[]) => numbers.map(n => String(n).padStart(2, '0')).join(' ');
+
+function showVirada({ seed, simulations, editions, comparisons, ranking }: ReturnType<typeof viradaReport>, details: boolean): void {
+  const amount = (value: number) => decimal(value, Number.isInteger(value) ? 0 : 1);
+  console.log(`Mega da Virada | Resultados oficiais da CAIXA | ${editions.length} edições, de ${editions[0].year} a ${editions[editions.length - 1].year}`);
+  console.table(ranking.map(({ count, balls, expected }) => ({
+    Vezes: count, Dezenas: balls.length, 'Esperado no acaso': decimal(expected, 1), Quais: twoDigits(balls),
+  })));
+  console.table(comparisons.map(({ name, observed, mean, range95, atLeast }) => ({
+    Medida: name, Observado: amount(observed), 'Média no acaso': decimal(mean, 1),
+    'Faixa de 95%': range95.map(amount).join(' a '), 'Igual ou maior no acaso': `${decimal(100 * atLeast, 1)}%`,
+  })));
+  console.log(`Acaso: ${simulations} históricos uniformes simulados com a seed ${JSON.stringify(seed)}. As dezenas mais sorteadas não têm vantagem na próxima virada.`);
+  if (details) {
+    console.table(editions.map(({ year, contest, date, numbers, repeated }) => ({
+      Virada: year, Concurso: contest, Data: date, Dezenas: twoDigits(numbers), 'Repetidas do ano anterior': twoDigits(repeated) || '—',
     })));
   }
 }
@@ -196,6 +222,32 @@ async function main(): Promise<void> {
     } finally {
       store.close();
     }
+    return;
+  }
+
+  if (command === 'virada') {
+    const { values } = parseArgs({ args, options: { ...common, simulacoes: textOption, seed: textOption, detalhes: flagOption, json: flagOption } });
+    if (values.help) return console.log(help);
+    const store = new Store(values.db ?? 'data/megasena.sqlite');
+    try {
+      const report = viradaReport(store.history('caixa', store.lastContest('caixa')), {
+        seed: values.seed, simulations: integerOption(values.simulacoes, 'simulacoes'),
+      });
+      if (values.json) return console.log(JSON.stringify(report, null, 2));
+      showVirada(report, Boolean(values.detalhes));
+    } finally {
+      store.close();
+    }
+    return;
+  }
+
+  if (command === 'gerar') {
+    const { values } = parseArgs({ args, options: { help: common.help, virada: flagOption, jogos: textOption } });
+    if (values.help) return console.log(help);
+    const games = generateGames(integerOption(values.jogos, 'jogos'));
+    console.log(`Gerador de sorteio | ${values.virada ? 'Mega da Virada' : 'Mega-Sena'}`);
+    for (const game of games) console.log(`  ${twoDigits(game)}`);
+    console.log(`AVISO: ${NO_GUARANTEE}`);
     return;
   }
 
