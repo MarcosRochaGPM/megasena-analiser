@@ -33,7 +33,7 @@ h1, h2, p { margin: 0; }
 .brand-mark i:nth-child(2n) { opacity: .65; }
 .local { border: 1px solid #517064; border-radius: 999px; padding: 6px 11px; color: #e1f1e8; white-space: nowrap; font-size: .875rem; }
 .local span { display: inline-block; vertical-align: .12em; width: 7px; height: 7px; border-radius: 50%; background: #9ee4bb; margin-right: 4px; }
-.site-nav { display: flex; gap: 4px; }
+.site-nav { display: flex; flex-wrap: wrap; gap: 4px; }
 .site-nav a { padding: 9px 12px; border-radius: 7px; color: #c8ded2; font-size: .9rem; font-weight: 650; text-decoration: none; white-space: nowrap; }
 .site-nav a:hover, .site-nav a[aria-current="page"] { background: #29493d; color: #fff; }
 .site-nav a:focus-visible { outline-color: #a2e7c0; }
@@ -158,6 +158,11 @@ tbody th .metadata { display: block; margin-top: 3px; font-size: .805rem; }
 .study-note { margin-block: 6px 13px; }
 .study-results-formula { max-width: 170px; white-space: normal; min-width: 115px; }
 
+@media (max-width: 1120px) {
+  .masthead-inner { min-height: 67px; flex-wrap: wrap; gap: 8px 12px; padding-block: 12px 8px; }
+  .site-nav { order: 1; flex-basis: 100%; margin-inline: -12px; }
+}
+
 @media (max-width: 970px) {
   .wrap { width: min(100% - 42px, 850px); }
   .layout { grid-template-columns: minmax(0, 1fr); }
@@ -166,8 +171,7 @@ tbody th .metadata { display: block; margin-top: 3px; font-size: .805rem; }
 
 @media (max-width: 560px) {
   .wrap { width: calc(100% - 26px); }
-  .masthead-inner { min-height: 67px; flex-wrap: wrap; gap: 8px 12px; padding-block: 12px 8px; }
-  .site-nav { order: 1; flex-basis: 100%; }
+  .site-nav { margin-inline: -10px; }
   .site-nav a { padding: 6px 10px; }
   main { padding-top: 26px; }
   .intro { margin-bottom: 21px; }
@@ -195,3 +199,10 @@ tbody th .metadata { display: block; margin-top: 3px; font-size: .805rem; }
 @media (max-width: 760px) { .ball-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .test-name { white-space: normal; min-width: 230px; }
 .test-name .metadata { font-weight: 400; line-height: 1.4; }
+.ball-set.wrap-balls { flex-wrap: wrap; min-width: 210px; }
+.notice { margin-top: 16px; padding: 12px 15px; border: 1px solid #eacb86; border-radius: 9px; background: #fdf4df; color: #5f400a; line-height: 1.45; }
+.game-list { list-style: none; padding: 0; margin: 17px 0 0; }
+.game-list:empty { margin: 0; }
+.game-list li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding: 12px 2px; border-top: 1px solid #e9efeb; }
+.game-list .ball-set { gap: 6px; }
+.game-list .ball { width: 36px; height: 36px; font-size: .98rem; font-weight: 700; background: #e3f3e9; color: #124a34; }

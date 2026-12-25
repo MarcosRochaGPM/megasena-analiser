@@ -9,8 +9,10 @@ import { DEMOGRAPHIC_SERIES, DemographicCache } from './demographics.ts';
 import { EXAMPLE_CONTESTS } from './example.ts';
 import { runExperiment, summarize } from './experiments.ts';
 import { REGISTRATION_SEED, registerNext, registrationReport } from './registration.ts';
+import { generateGames } from './generator.ts';
 import { DEFAULT_SIMULATIONS, MAX_SIMULATIONS, randomnessReport } from './randomness.ts';
 import { DEFAULT_SELECTION_SIMULATIONS, MAX_SELECTION_SIMULATIONS, isLaercioSeedCount, laercioPeriod, LAERCIO_PERIOD, LAERCIO_SEED, LAERCIO_STUDY, loadLaercioReport, MAX_LAERCIO_SEEDS, runLaercio, runLaercioParity } from './laercio.ts';
+import { viradaReport } from './virada.ts';
 
 const assets = new Map([
   ['/', { file: 'index.html', type: 'text/html' }],
@@ -21,6 +23,10 @@ const assets = new Map([
   ['/laercio.js', { file: 'laercio.js', type: 'text/javascript' }],
   ['/aleatoriedade', { file: 'aleatoriedade.html', type: 'text/html' }],
   ['/aleatoriedade.js', { file: 'aleatoriedade.js', type: 'text/javascript' }],
+  ['/virada', { file: 'virada.html', type: 'text/html' }],
+  ['/virada.js', { file: 'virada.js', type: 'text/javascript' }],
+  ['/gerador', { file: 'gerador.html', type: 'text/html' }],
+  ['/gerador.js', { file: 'gerador.js', type: 'text/javascript' }],
   ['/registro', { file: 'registro.html', type: 'text/html' }],
   ['/registro.js', { file: 'registro.js', type: 'text/javascript' }],
 ]);
@@ -139,6 +145,16 @@ export function createWebServer(store: Store, caixaRequest: typeof fetch = fetch
           send(response, 200, { seed: REGISTRATION_SEED, report: registrationReport(store) });
           return;
         }
+        if (url.pathname === '/api/virada') {
+          const latest = store.lastContest('caixa');
+          try {
+            send(response, 200, { latest, report: viradaReport(store.history('caixa', latest)) });
+          } catch (error) {
+            if (error instanceof RangeError) throw new RequestError(409, error.message);
+            throw error;
+          }
+          return;
+        }
         if (url.pathname === '/api/aleatoriedade') {
           const source = url.searchParams.get('fonte') ?? 'caixa';
           if (source !== 'caixa' && source !== 'exemplo') throw new RequestError(400, 'Selecione a fonte dos concursos.');
@@ -194,6 +210,17 @@ export function createWebServer(store: Store, caixaRequest: typeof fetch = fetch
           send(response, 201, registerNext(store, requiredSeed(fields.seed ?? REGISTRATION_SEED)));
         } catch (error) {
           if (error instanceof RangeError) throw new RequestError(409, error.message);
+          throw error;
+        }
+        return;
+      }
+
+      if (request.method === 'POST' && url.pathname === '/api/gerador') {
+        const { count } = await readPayload(request);
+        try {
+          send(response, 200, { games: generateGames(count as number), generatedAt: new Date().toISOString() });
+        } catch (error) {
+          if (error instanceof RangeError) throw new RequestError(400, error.message);
           throw error;
         }
         return;

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Gera jogos aleatórios para a Mega-Sena e a Mega da Virada.">
+    <title>Gerador de sorteio · Mega-Sena</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/gerador.js"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap masthead-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div><strong>Mega-Sena</strong><span>Analisador de sorteios</span></div>
+        </div>
+        <nav class="site-nav" aria-label="Páginas do analisador">
+          <a href="/">Experimentos</a>
+          <a href="/laercio">Estudo Laércio</a>
+          <a href="/aleatoriedade">Aleatoriedade</a>
+          <a href="/virada">Mega da Virada</a>
+          <a href="/registro">Registro prévio</a>
+          <a href="/gerador" aria-current="page">Gerador</a>
+        </nav>
+        <span class="local"><span aria-hidden="true"></span> SQLite local</span>
+      </div>
+    </header>
+
+    <main class="wrap study">
+      <div class="intro">
+        <h1>Gerador de sorteio</h1>
+        <p>Gere jogos aleatórios de seis dezenas para a Mega-Sena ou para a Mega da Virada.</p>
+        <p class="notice" id="no-guarantee"><strong>Aviso:</strong> O jogo gerado não é garantia de vitória. Todo jogo de seis dezenas tem a mesma chance de acertar a sena, 1 em 50.063.860, na Mega-Sena comum e na Mega da Virada.</p>
+        <p id="page-status" class="status" role="alert" hidden></p>
+        <div id="connection-status" class="status error connection-status" hidden>
+          <p role="alert"><strong>Sem conexão com o servidor local.</strong> Rode <code>npm run web</code> na pasta do projeto e mantenha o terminal aberto.</p>
+          <button type="button" class="button compact" id="reconnect">Reconectar</button>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="controls" aria-label="Novo sorteio">
+          <section class="panel form-panel" aria-labelledby="run-title">
+            <h2 id="run-title">Novo sorteio</h2>
+            <form id="generator-form" class="study-form">
+              <div>
+                <label for="kind">Modalidade</label>
+                <select id="kind">
+                  <option value="Mega-Sena">Mega-Sena</option>
+                  <option value="Mega da Virada">Mega da Virada</option>
+                </select>
+              </div>
+              <div>
+                <label for="count">Quantidade de jogos</label>
+                <input id="count" type="number" min="1" max="20" step="1" value="1" required>
+              </div>
+              <button class="button primary full" id="run-button">Gerar</button>
+              <p class="status" id="run-status" role="status" hidden></p>
+              <p class="metadata seed-hint">Os números vêm do gerador criptográfico do sistema, sem seed e sem olhar o histórico. Nada fica gravado, e reabrir o servidor não repete a sequência. As duas modalidades sorteiam seis dezenas entre 60 da mesma forma.</p>
+            </form>
+          </section>
+        </aside>
+
+        <div class="analysis">
+          <section class="panel comparison" aria-labelledby="games-title">
+            <h2 id="games-title">Jogos gerados</h2>
+            <p class="metadata">Os mais recentes aparecem primeiro. A lista some ao recarregar a página.</p>
+            <div id="games-empty" class="empty">Nenhum jogo gerado ainda.</div>
+            <ol class="game-list" id="game-list" aria-live="polite"></ol>
+          </section>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

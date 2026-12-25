@@ -14,7 +14,7 @@ const MIN_BLOCK_SIZE = 100;
 const balls = Array.from({ length: BALL_COUNT }, (_, i) => i + 1);
 const inclusion = DRAW_SIZE / BALL_COUNT;
 // Covariância entre as contagens de duas dezenas num mesmo sorteio sem reposição.
-const finiteCorrection = (BALL_COUNT - DRAW_SIZE) / (BALL_COUNT - 1);
+export const finiteCorrection = (BALL_COUNT - DRAW_SIZE) / (BALL_COUNT - 1);
 const pairCount = BALL_COUNT * (BALL_COUNT - 1) / 2;
 
 export type TestId = 'frequencias' | 'paridade' | 'baixas' | 'consecutivas' | 'soma' | 'repeticao' | 'pares';
