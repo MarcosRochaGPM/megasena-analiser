@@ -2,6 +2,10 @@
 
 Laboratório local em TypeScript e SQLite para comparar regras de simulação com o histórico oficial da Mega-Sena. A interface web e a CLI usam os mesmos motores e bancos. O projeto funciona no computador do usuário, sem login, hospedagem ou integração com apostas. Seu objetivo é medir coincidências e avaliar hipóteses em concursos já realizados. Um gerador à parte sorteia jogos ao acaso, sem usar o histórico.
 
+![Aba Mega da Virada, com o ranking das dezenas de 2009 a 2025](docs/imagens/virada.webp)
+
+**Documentação:** [índice e telas](docs/README.md) · [Mega da Virada](docs/mega-da-virada.md) · [Gerador de sorteio](docs/gerador.md) · [Testes de aleatoriedade](docs/aleatoriedade.md) · [Seeds no Estudo Laércio](docs/laercio-seeds.md) · [Paridade em 27 blocos](docs/laercio-blocos.md) · [Arquitetura](docs/arquitetura.md)
+
 ## Origem do projeto
 
 A ideia original era ler os concursos desde o primeiro e tentar reproduzi-los, sorteio a sorteio, com regras computacionais. O código Delphi está no projeto `MegaSena Analiser`, ao lado de `D_MEGA.HTM`. O MVP reaproveita as ideias identificadas no código com uma arquitetura própria.
@@ -59,7 +63,7 @@ npm run mega -- rodar --exemplo --seed demonstracao --ajuste-ate 7 --detalhes
 - Na primeira importação, a CLI ou a web consulta a API oficial desde o concurso 1. As atualizações acrescentam concursos ao mesmo arquivo. A carga usa lotes transacionais e retoma do último lote gravado se houver falha. `importar --ate 100` limita a busca ao concurso 100 e usa o banco local se o trecho já estiver completo. A primeira carga real recebeu HTTP 403 e completou os 3.096 concursos ao repetir o comando. [Portal da Mega-Sena](https://loterias.caixa.gov.br/Paginas/Mega-Sena.aspx) · [API oficial, concurso 1](https://servicebus2.caixa.gov.br/portaldeloterias/api/megasena/1)
 - Cada concurso tem número, data válida e seis dezenas distintas entre 1 e 60. O importador verifica a numeração contínua desde o concurso 1 e a ordem das datas. Reimportações idênticas são idempotentes. Um registro divergente em um lote cancela o lote. A reconciliação de retificações oficiais fica pendente.
 - O SQLite separa as fontes `caixa` e `exemplo`. A interface e a CLI identificam os concursos de demonstração como **fictícios**. O histórico da CAIXA já gravado continua disponível durante falhas de rede.
-- Em `data/megasena.sqlite`, `contests` guarda os sorteios, `experiments` e `results` guardam as execuções do MVP, e `research_runs` guarda as execuções detalhadas do Estudo Laércio. Uma execução registra seus limites, seed, regras ou versão do motor, dezenas simuladas e pontuações. A versão 4 do estudo também salva a lista de seeds e os totais de acertos e de zeros por fórmula e fase. Os dois tipos de execução têm seus próprios IDs de consulta.
+- Em `data/megasena.sqlite`, `contests` guarda os sorteios, `experiments` e `results` guardam as execuções do MVP, e `research_runs` guarda as execuções detalhadas do Estudo Laércio. Uma execução registra seus limites, seed, regras ou versão do motor, dezenas simuladas e pontuações. A versão 4 do estudo também salva a lista de seeds e os totais de acertos e de zeros por fórmula e fase. Os dois tipos de execução têm seus próprios IDs de consulta. `registrations` guarda o registro prévio. [Módulos, tabelas e API local](docs/arquitetura.md)
 
 ## Regras do MVP
 
@@ -111,19 +115,7 @@ npm run mega -- aleatoriedade --de 2000 --ate 3096 --blocos 4 --detalhes
 
 A aba **Mega da Virada** e o comando `npm run mega -- virada` contam as dezenas dos sorteios de fim de ano desde 2009, a primeira edição, e comparam as repetições com o acaso. A edição é identificada pela data: 31/12, ou 01/01 do ano seguinte quando o sorteio atrasa. O concurso 2955, da Virada de 2025, foi sorteado em 01/01/2026. Novas edições entram na conta quando o histórico é importado. O motor fica em [`src/virada.ts`](src/virada.ts).
 
-O **esperado no acaso** do ranking vem da distribuição binomial, com chance de 6/60 por dezena em cada virada. As outras medidas são comparadas com 10.000 históricos simulados, com o mesmo número de sorteios uniformes e a seed `virada-1`. A **faixa de 95%** vai do percentil 2,5 ao 97,5 das simulações.
-
-Nas 17 edições de 2009 a 2025, as dezenas 10 e 33 saíram cinco vezes cada, a 05 saiu quatro e oito nunca saíram (07, 08, 26, 28, 39, 44, 54 e 60).
-
-| Medida | Nas viradas | Média no acaso | Faixa de 95% no acaso |
-| --- | ---: | ---: | ---: |
-| Vezes que saiu a dezena mais sorteada | 5 | 5,1 | 4 a 7 |
-| Dezenas que nunca saíram | 8 | 10,0 | 6 a 15 |
-| Viradas com dezena do ano anterior | 8 de 16 | 7,7 | 4 a 12 |
-| Dezenas repetidas do ano anterior | 8 | 9,6 | 4 a 15 |
-| Desigualdade entre as dezenas (qui-quadrado) | 49,2 | 59,1 | 40,2 a 81,4 |
-
-Todas as medidas ficam dentro da faixa comum do acaso. As dezenas mais sorteadas não têm vantagem na próxima virada.
+Nas 17 edições de 2009 a 2025, as dezenas 10 e 33 saíram cinco vezes cada, a 05 saiu quatro e oito nunca saíram. Em 10.000 históricos uniformes simulados com a seed `virada-1`, a dezena mais sorteada sai 5,1 vezes em média. As cinco medidas de repetição ficam dentro da faixa de 95% do acaso, então as mais sorteadas não têm vantagem na próxima virada. [Sorteios, ranking, método e leitura](docs/mega-da-virada.md)
 
 ```sh
 npm run mega -- virada
@@ -134,7 +126,7 @@ npm run mega -- virada --detalhes
 
 A aba **Gerador** e o comando `npm run mega -- gerar` sorteiam jogos de seis dezenas para a Mega-Sena ou para a Mega da Virada. **O jogo gerado não é garantia de vitória.** Todo jogo de seis dezenas tem a mesma chance de acertar a sena, 1 em 50.063.860, nas duas modalidades. Como as duas sorteiam seis dezenas entre 60 da mesma forma, a modalidade só identifica o jogo na tela.
 
-Os números vêm de `crypto.randomInt`, o gerador criptográfico do Node, alimentado pela entropia do sistema operacional. Diferente das simulações do projeto, ele não tem seed, não consulta o histórico e não grava os jogos. Por isso, reiniciar o servidor não repete a sequência. Os jogos de um mesmo pedido são sempre distintos. Entre pedidos diferentes, uma repetição continua possível, com a chance de qualquer outra combinação. O código fica em [`src/generator.ts`](src/generator.ts).
+Os números vêm de `crypto.randomInt`, o gerador criptográfico do Node, alimentado pela entropia do sistema operacional. Diferente das simulações do projeto, ele não tem seed, não consulta o histórico e não grava os jogos. Por isso, reiniciar o servidor não repete a sequência. O código fica em [`src/generator.ts`](src/generator.ts). [Funcionamento, repetições e chances](docs/gerador.md)
 
 ```sh
 npm run mega -- gerar
